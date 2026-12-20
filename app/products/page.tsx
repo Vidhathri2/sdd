@@ -1,11 +1,17 @@
 'use client'
 
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Header from '../../components/Header'
 import { ProductDto } from '../../lib/types'
 
-const families = ['GCP', 'Chrome', 'Maps', 'Google Workspace', 'PSO']
+const families = [
+  'Design Automation (EDA)',
+  'Design IP (Silicon IP)',
+  'Simulation & Analysis (Ansys)',
+  'Services'
+]
+const PAGE_SIZE = 10
 
 function ProductsPageContent() {
   const searchParams = useSearchParams()
@@ -13,15 +19,22 @@ function ProductsPageContent() {
   const opportunityId = searchParams.get('opportunityId')
   
   const [products, setProducts] = useState<ProductDto[]>([])
-  const [selectedProducts, setSelectedProducts] = useState<ProductDto[]>([])
-  const [family, setFamily] = useState('GCP')
+  const [family, setFamily] = useState(families[0])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(0)
+
+  const pageCount = Math.max(1, Math.ceil(products.length / PAGE_SIZE))
+  const visibleProducts = products.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+  const firstVisibleProduct = products.length === 0 ? 0 : currentPage * PAGE_SIZE + 1
+  const lastVisibleProduct = Math.min((currentPage + 1) * PAGE_SIZE, products.length)
 
   // Fetch products from our Salesforce API endpoint
   useEffect(() => {
     setLoading(true)
+    setCurrentPage(0)
+    setError(null)
     const queryParams = new URLSearchParams()
     if (family) queryParams.set('family', family)
     if (search) queryParams.set('search', search)
@@ -39,30 +52,18 @@ function ProductsPageContent() {
       .finally(() => setLoading(false))
   }, [family, search])
 
-  const canContinue = selectedProducts.length > 0
-
   const handleAddProduct = (product: ProductDto) => {
-    if (!selectedProducts.some((item) => item.id === product.id)) {
-      setSelectedProducts((current) => [...current, product])
-    }
-  }
-
-  const handleRemoveProduct = (productId: string) => {
-    setSelectedProducts((current) => current.filter((item) => item.id !== productId))
-  }
-
-  const handleContinue = () => {
     const data = {
       opportunityId,
-      selectedProducts
+      selectedProducts: [product]
     }
     sessionStorage.setItem('dealStudioQuoteDraft', JSON.stringify(data))
-    router.push(`/quote?opportunityId=${encodeURIComponent(opportunityId ?? '')}`)
+    router.push(`/subscription?opportunityId=${encodeURIComponent(opportunityId ?? '')}`)
   }
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
-      <Header />
+      <Header hideSearch />
 
       <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
         
@@ -81,7 +82,7 @@ function ProductsPageContent() {
         </div>
 
         {/* 3-Column Layout */}
-        <div className="grid gap-6 xl:grid-cols-[240px_1fr_320px]">
+        <div className="grid gap-6 xl:grid-cols-[240px_1fr]">
           
           {/* Left Column: Product Family Sidebar */}
           <aside className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 h-fit">
@@ -124,137 +125,77 @@ function ProductsPageContent() {
             </div>
 
             {/* Products List */}
-            <div className="space-y-3">
+            <div className="grid max-h-[calc(100vh-300px)] min-h-0 grid-cols-1 gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
               {loading ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
                   <span className="mt-3 block text-sm text-slate-500 font-medium">Fetching products…</span>
                 </div>
               ) : error ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-red-600 font-medium shadow-sm">
+                <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-red-600 shadow-sm">
                   Failed to load products: {error}
                 </div>
               ) : products.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500 font-medium shadow-sm">
+                <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-500 shadow-sm">
                   No products found for this family.
                 </div>
               ) : (
-                products.map((product) => {
-                  const isAdded = selectedProducts.some((item) => item.id === product.id)
-                  return (
-                    <div 
-                      key={product.id} 
-                      className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition duration-150"
-                    >
-                      <div className="flex items-center gap-4">
-                        {/* Colored Google Logo G shape for premium feel */}
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 border border-slate-100 font-bold text-lg">
-                          <svg className="h-5 w-5" viewBox="0 0 24 24">
-                            <path
-                              fill="#EA4335"
-                              d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.114-5.136 4.114-3.41 0-6.19-2.78-6.19-6.19s2.78-6.19 6.19-6.19c1.62 0 3.013.627 4.095 1.664l3.078-3.078C19.296 2.872 16.035 1.5 12.24 1.5 6.31 1.5 1.5 6.31 1.5 12.24s4.81 10.74 10.74 10.74c5.96 0 10.66-4.14 10.66-10.74 0-.693-.08-1.378-.21-1.955H12.24z"
-                            />
-                          </svg>
-                        </div>
-                        <div>
-                          <h2 className="text-sm font-bold text-slate-900">{product.name}</h2>
-                          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mt-1 block">
-                            {product.family}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      {isAdded ? (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveProduct(product.id)}
-                          className="flex items-center gap-1.5 rounded-full bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100 cursor-pointer"
-                        >
-                          ✓ Added
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleAddProduct(product)}
-                          className="rounded-full border border-slate-200 hover:border-blue-600 bg-white hover:bg-blue-50 px-4 py-2 text-xs font-semibold text-slate-700 hover:text-blue-600 transition cursor-pointer"
-                        >
-                          + Add
-                        </button>
-                      )}
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </section>
-
-          {/* Right Column: Added Products Panel / Drawer */}
-          <aside className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden h-[calc(100vh-12rem)] sticky top-6">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 p-5">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">Added products</h2>
-                <p className="text-xs text-slate-400 mt-0.5">{selectedProducts.length} product(s) selected</p>
-              </div>
-              {selectedProducts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedProducts([])}
-                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 cursor-pointer transition"
-                >
-                  Clear All
-                </button>
-              )}
-            </div>
-
-            {/* List */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-3">
-              {selectedProducts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                  <span className="text-3xl mb-2 text-slate-300">📦</span>
-                  <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                    Select products from the catalog to start building your quote.
-                  </p>
-                </div>
-              ) : (
-                selectedProducts.map((product) => (
-                  <div 
-                    key={product.id} 
-                    className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-100 p-3 hover:bg-slate-100 transition"
+                visibleProducts.map((product) => (
+                  <button
+                    key={product.id}
+                    type="button"
+                    onClick={() => handleAddProduct(product)}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition duration-150 hover:border-slate-300 hover:shadow-md"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 font-bold text-sm">
-                        G
+                    <div className="flex items-center gap-4">
+                      {/* Colored Google Logo G shape for premium feel */}
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-lg font-bold">
+                        <svg className="h-5 w-5" viewBox="0 0 24 24">
+                          <path
+                            fill="#EA4335"
+                            d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.114-5.136 4.114-3.41 0-6.19-2.78-6.19-6.19s2.78-6.19 6.19-6.19c1.62 0 3.013.627 4.095 1.664l3.078-3.078C19.296 2.872 16.035 1.5 12.24 1.5 6.31 1.5 1.5 6.31 1.5 12.24s4.81 10.74 10.74 10.74c5.96 0 10.66-4.14 10.66-10.74 0-.693-.08-1.378-.21-1.955H12.24z"
+                          />
+                        </svg>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">{product.name}</p>
-                        <p className="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">{product.family}</p>
+                      <div>
+                        <h2 className="text-sm font-bold text-slate-900">{product.name}</h2>
+                        <span className="mt-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {product.family}
+                        </span>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveProduct(product.id)}
-                      className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 flex items-center justify-center transition cursor-pointer text-xs"
-                    >
-                      ✕
-                    </button>
-                  </div>
+                    <span className="ml-3 shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600">
+                      Select
+                    </span>
+                  </button>
                 ))
               )}
             </div>
-
-            {/* Footer containing Continue button */}
-            <div className="border-t border-slate-100 p-5 bg-slate-50/50">
-              <button
-                type="button"
-                onClick={handleContinue}
-                disabled={!canContinue}
-                className="flex w-full items-center justify-center rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white tracking-wide shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
-              >
-                Continue
-              </button>
-            </div>
-          </aside>
+            {!loading && !error && products.length > 0 && (
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+                <span>Showing {firstVisibleProduct}-{lastVisibleProduct} of {products.length}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((page) => Math.max(0, page - 1))}
+                    disabled={currentPage === 0}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <span className="min-w-[58px] text-center">Page {currentPage + 1} of {pageCount}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((page) => Math.min(pageCount - 1, page + 1))}
+                    disabled={currentPage >= pageCount - 1}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
 
         </div>
 

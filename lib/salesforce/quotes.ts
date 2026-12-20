@@ -9,49 +9,50 @@ export async function createQuote(
   payload: QuoteDraftPayload
 ): Promise<SalesforceQuoteResult> {
   if (session.isMock) {
-    return getMockQuoteResult(payload)
+    throw new Error('Sign in to Salesforce (not Demo Mode) to create a real quote.')
   }
-  try {
-    const body: any = {
-      OpportunityId: payload.opportunityId,
-      Name: payload.quoteName,
-    }
 
-    const response = await fetch(buildQuoteUrl(session), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body)
-    })
-
-    if (!response.ok) {
-      console.warn(`Salesforce quote creation failed: ${response.status}. Using mock quote result fallback.`);
-      return getMockQuoteResult(payload)
-    }
-
-    const data = await response.json()
-
-    return {
-      quoteId: data.id,
-      quoteNumber: `Q-${Math.floor(1000000 + Math.random() * 9000000).toString()}`,
-      quoteName: payload.quoteName,
-      salesforceUrl: `${session.instanceUrl}/lightning/r/Quote/${data.id}/view`
-    }
-  } catch (error) {
-    console.warn(`Failed to create quote in Salesforce (${(error as Error).message}). Using mock quote result fallback.`);
-    return getMockQuoteResult(payload)
+  if (!payload.opportunityId || payload.opportunityId === 'unknown') {
+    throw new Error('A valid Salesforce opportunity is required to create a quote.')
   }
-}
 
-function getMockQuoteResult(payload: QuoteDraftPayload): SalesforceQuoteResult {
-  const randomId = '00Q' + Math.random().toString(36).substring(2, 17).toUpperCase();
+  const body: { OpportunityId: string; Name: string; ExpirationDate?: string } = {
+    OpportunityId: payload.opportunityId,
+    Name: payload.quoteName
+  }
+  if (payload.quoteExpirationDate) {
+    body.ExpirationDate = payload.quoteExpirationDate
+  }
+
+  const response = await fetch(buildQuoteUrl(session), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  })
+
+  const result: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const messages = Array.isArray(result)
+      ? result.flatMap((item) => (
+        typeof item === 'object' && item !== null && 'message' in item && typeof item.message === 'string'
+          ? [item.message]
+          : []
+      ))
+      : []
+    throw new Error(messages.join('; ') || `Salesforce quote creation failed with status ${response.status}.`)
+  }
+
+  if (typeof result !== 'object' || result === null || !('id' in result) || typeof result.id !== 'string') {
+    throw new Error('Salesforce did not return a quote record ID.')
+  }
+
   return {
-    quoteId: randomId,
-    quoteNumber: 'Q-00003598',
-    quoteName: payload.quoteName || 'Google Cloud Platform RCA',
-    salesforceUrl: `https://agivant-8f-dev-ed.develop.my.salesforce.com/lightning/r/Quote/${randomId}/view`
+    quoteId: result.id,
+    quoteName: payload.quoteName,
+    salesforceUrl: `${session.instanceUrl}/lightning/r/Quote/${result.id}/view`
   }
 }
 

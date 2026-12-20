@@ -45,15 +45,8 @@
   - `salesChannel`: selected sales channel
   - `quoteStartDate`: configured quote start date
   - `quoteExpirationDate`: configured quote expiration date
-  - `commitmentPeriods`: array of commitment period items
   - `selectedProducts`: list of selected Product items with quantity and unit price
 - Use: represent the quote configuration before final submission.
-
-## CommitmentPeriod
-- Fields:
-  - `periodMonths`: number of months for this commitment period
-  - `amount`: quoted amount for the period
-- Use: support the Configure Quote page requirement for a Total Commitment Period section.
 
 ## QuoteSummary
 - Derived from the quote draft and related Salesforce records
@@ -65,7 +58,7 @@
   - `billingAccountId`
   - `billingAddress`
   - `billingCurrency`
-- Use: display the read-only contract summary panel on Configure Quote.
+- Use: display the read-only contract summary panel on Subscription Setup.
 
 ## Relationships
 - Opportunity → Account: one-to-one via `AccountId`

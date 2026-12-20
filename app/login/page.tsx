@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 export default function LoginPage() {
@@ -8,6 +8,13 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [showMockOption, setShowMockOption] = useState(false)
+
+  useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get('error')
+    if (error) {
+      setErrorMessage(error)
+    }
+  }, [])
 
   const handleLogin = async (mode?: 'mock') => {
     setIsLoading(true)
@@ -31,7 +38,13 @@ export default function LoginPage() {
         throw new Error(data.error || 'Salesforce authentication failed.')
       }
 
-      router.push('/opportunities')
+      if (mode === 'mock') {
+        router.push('/opportunities')
+      } else if (data.authorizationUrl) {
+        window.location.assign(data.authorizationUrl)
+      } else {
+        throw new Error('Salesforce authorization URL was not returned.')
+      }
     } catch (error) {
       console.error(error)
       setErrorMessage((error as Error).message)
@@ -78,7 +91,7 @@ export default function LoginPage() {
               {errorMessage}
             </p>
             <p className="pt-1.5 text-slate-500 leading-normal">
-              Salesforce org login failed. Please ensure credentials in `.env.local` are correct and "Allow OAuth Username-Password Flows" is enabled.
+              Salesforce login failed. Verify the Connected App OAuth settings and that its callback URL matches `SF_REDIRECT_URI` in `.env.local`.
             </p>
           </div>
         )}
@@ -119,7 +132,7 @@ export default function LoginPage() {
         {/* Footnotes */}
         <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col items-center gap-2">
           <span className="text-xs text-slate-400 font-medium">
-            Authentication via Salesforce Connected App
+            Authentication via Salesforce Connected App OAuth
           </span>
           <span className="text-xs text-blue-600 hover:underline cursor-pointer font-semibold">
             Need help logging in?

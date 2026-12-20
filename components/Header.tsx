@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SalesforceSession } from '../lib/types'
 
-export default function Header() {
+export default function Header({ hideSearch = false }: { hideSearch?: boolean }) {
   const router = useRouter()
   const [session, setSession] = useState<SalesforceSession | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,17 +65,18 @@ export default function Header() {
         )}
       </div>
 
-      {/* Center: Search bar */}
-      <div className="relative w-full max-w-md hidden md:block">
-        <input
-          type="text"
-          placeholder="Search"
-          className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-4 pr-10 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none transition-all duration-200"
-        />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-sm">
-          🔍
-        </span>
-      </div>
+      {!hideSearch && (
+        <div className="relative w-full max-w-md hidden md:block">
+          <input
+            type="text"
+            placeholder="Search"
+            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-4 pr-10 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none transition-all duration-200"
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-sm">
+            🔍
+          </span>
+        </div>
+      )}
 
       {/* Right side: Action icons and logout */}
       <div className="flex items-center gap-3">

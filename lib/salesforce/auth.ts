@@ -1,59 +1,82 @@
-import { SalesforceSession } from '../types'
+import { createHash, randomBytes } from 'crypto'
 import { cookies } from 'next/headers'
+import { SalesforceSession } from '../types'
 import { parseSessionCookie } from '../session'
 
-let cachedSession: SalesforceSession | null = null
+export const OAUTH_STATE_COOKIE = 'deal_studio_oauth_state'
+export const OAUTH_VERIFIER_COOKIE = 'deal_studio_oauth_verifier'
 
-const getEnv = (): {
-  username: string
-  password: string
-  securityToken: string
-  consumerKey: string
-  consumerSecret: string
-  instanceUrl: string
-} => {
-  const username = process.env.SF_USERNAME
-  const password = process.env.SF_PASSWORD
-  const securityToken = process.env.SF_SECURITY_TOKEN
+const getOAuthConfig = () => {
   const consumerKey = process.env.SF_CONSUMER_KEY
   const consumerSecret = process.env.SF_CONSUMER_SECRET
   const instanceUrl = process.env.SF_INSTANCE_URL
+  const redirectUri = process.env.SF_REDIRECT_URI
 
-  if (!username || !password || !securityToken || !consumerKey || !consumerSecret || !instanceUrl) {
-    throw new Error('Missing Salesforce username-password configuration')
+  if (!consumerKey || !consumerSecret || !instanceUrl || !redirectUri) {
+    throw new Error('Missing Salesforce OAuth configuration. Set SF_CONSUMER_KEY, SF_CONSUMER_SECRET, SF_INSTANCE_URL, and SF_REDIRECT_URI.')
   }
 
-  return { username, password, securityToken, consumerKey, consumerSecret, instanceUrl }
+  return {
+    consumerKey,
+    consumerSecret,
+    instanceUrl: instanceUrl.replace(/\/$/, ''),
+    redirectUri
+  }
 }
 
-export async function authenticateDirectly(): Promise<SalesforceSession> {
-  const { username, password, securityToken, consumerKey, consumerSecret, instanceUrl } = getEnv()
-  const tokenUrl = `${instanceUrl.replace(/\/$/, '')}/services/oauth2/token`
-  const body = new URLSearchParams({
-    grant_type: 'password',
-    client_id: consumerKey,
-    client_secret: consumerSecret,
-    username,
-    password: `${password}${securityToken}`
-  })
+export function createOAuthCodeVerifier(): string {
+  return randomBytes(32).toString('base64url')
+}
 
-  const response = await fetch(tokenUrl, {
+export function createOAuthAuthorizationUrl(state: string, codeVerifier: string): string {
+  const { consumerKey, instanceUrl, redirectUri } = getOAuthConfig()
+  const authorizationUrl = new URL(`${instanceUrl}/services/oauth2/authorize`)
+  const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url')
+  const parameters = new URLSearchParams({
+    response_type: 'code',
+    client_id: consumerKey,
+    redirect_uri: redirectUri,
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256'
+  })
+  if (process.env.SF_USERNAME) {
+    parameters.set('login_hint', process.env.SF_USERNAME)
+  }
+  authorizationUrl.search = parameters.toString()
+
+  return authorizationUrl.toString()
+}
+
+export function createOAuthState(): string {
+  return randomBytes(32).toString('hex')
+}
+
+export async function authenticateOAuthCode(code: string, codeVerifier: string): Promise<SalesforceSession> {
+  const { consumerKey, consumerSecret, instanceUrl, redirectUri } = getOAuthConfig()
+  const response = await fetch(`${instanceUrl}/services/oauth2/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded'
     },
-    body: body.toString()
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: codeVerifier,
+      client_id: consumerKey,
+      client_secret: consumerSecret,
+      redirect_uri: redirectUri
+    }).toString()
   })
 
   if (!response.ok) {
-    const errData = await response.json().catch(() => ({}))
-    throw new Error(errData.error_description || `Authentication failed with status ${response.status}`)
+    const errorData = await response.json().catch(() => ({}))
+    throw new Error(errorData.error_description || `Salesforce authentication failed with status ${response.status}`)
   }
 
   const data = await response.json()
-
   if (!data.access_token || !data.instance_url) {
-    throw new Error('Salesforce authentication returned invalid payload')
+    throw new Error('Salesforce authentication returned an invalid response')
   }
 
   return {
@@ -63,50 +86,26 @@ export async function authenticateDirectly(): Promise<SalesforceSession> {
     userId: data.id ?? 'unknown',
     issuedAt: `${Date.now()}`,
     isMock: false,
-    username
+    username: process.env.SF_USERNAME
   }
 }
 
 export async function getSalesforceSession(): Promise<SalesforceSession> {
-  // 1. Try to get session from cookie
-  try {
-    const cookieStore = cookies()
-    const cookieHeader = cookieStore.toString()
-    const session = parseSessionCookie(cookieHeader)
-    if (session) {
-      return session
-    }
-  } catch (error) {
-    // Ignore error if cookies() is called outside request context (e.g. static generation)
+  const session = parseSessionCookie(cookies().toString())
+  if (!session) {
+    throw new Error('Salesforce session is missing. Please log in again.')
   }
 
-  // 2. Fall back to cached session
-  if (cachedSession) {
-    return cachedSession
-  }
-
-  // 3. Authenticate with env variables directly
-  try {
-    const session = await authenticateDirectly()
-    cachedSession = session
-    return session
-  } catch (error) {
-    console.warn(`Salesforce authentication failed: ${(error as Error).message}. Using mock session fallback.`);
-    const mockSession = getMockSession()
-    cachedSession = mockSession
-    return mockSession
-  }
+  return session
 }
 
 export function getMockSession(): SalesforceSession {
   return {
     accessToken: 'mock-access-token',
-    instanceUrl: 'https://agivant-8f-dev-ed.develop.my.salesforce.com',
+    instanceUrl: process.env.SF_INSTANCE_URL || 'https://example.my.salesforce.com',
     userId: 'mock-user-id',
     issuedAt: `${Date.now()}`,
     isMock: true,
-    username: process.env.SF_USERNAME || 'googledemoorg@agivant.com'
+    username: process.env.SF_USERNAME || 'Demo user'
   }
 }
-
-

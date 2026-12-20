@@ -57,16 +57,16 @@ After selecting an opportunity, the user chooses products to add to a new quote.
 2. **Given** the Select Products page is visible, **when** a product family filter is selected, **then** the product list updates to only show products from that family.
 3. **Given** the user types keywords into the search bar, **when** they search, **then** the product list is filtered by matching product names.
 4. **Given** the user clicks Add on a product, **then** the product appears in the Added Products panel.
-5. **Given** at least one product has been added, **when** the user clicks Continue, **then** the app navigates to the Configure Quote page.
+5. **Given** at least one product has been added, **when** the user clicks Continue, **then** the app navigates to Subscription Setup.
 
 ---
 
-### User Story 4 - Configure Quote page (Priority: P1)
-The user refines quote details, sees quote metadata, and can move forward with quote preparation.
+### User Story 4 - Subscription Setup (Priority: P1)
+The user configures quote details for the selected products without entering commitment-period data.
 
 **Why this priority**: This page demonstrates the quote assembly flow and provides the most visible CPQ preview experience in the POC.
 
-**Independent Test**: Add one or more products, continue to Configure Quote, verify quote metadata, and see the tabs and actions described.
+**Independent Test**: Add one or more products, continue to Subscription Setup, verify quote metadata and confirm no commitment-period fields are shown.
 
 **Acceptance Scenarios**:
 1. **Given** products were selected, **when** the Configure Quote page loads, **then** the header shows Account name and a website link.
@@ -76,7 +76,7 @@ The user refines quote details, sees quote metadata, and can move forward with q
 5. **Given** the Configure Quote page is rendered, **when** the user selects the Details tab, **then** the Primary Contact lookup/dropdown field is visible and additional quote-level metadata fields are available.
 6. **Given** the Configure Quote page is rendered, **when** the user selects the Discounts and Incentives tab, **then** that tab content area is available and may start as a placeholder without discount capture fields.
 7. **Given** the Configure Quote page is rendered, **when** the page loads, **then** a "Preview Approval" button is visible in the top right and may show a placeholder state when clicked.
-8. **Given** the Configure Quote page is rendered, **when** the Total Commitment Period section is present, **then** it includes a stepper to set the number of commit periods, and for each period it shows Period (months) and Amount fields plus an Add Commit Period action.
+8. **Given** Subscription Setup is rendered, **when** the user configures the selected products, **then** no commitment-period controls or commitment-period payload data are present.
 9. **Given** the Configure Quote page is rendered, **when** the summary panel is visible, **then** it shows read-only Contract Start Date, Term, Payment Account, Billing Account, Billing Account ID, Billing Address, and Billing Currency sourced from Salesforce.
 10. **Given** the Details tab is visible, **when** the user inspects fields, **then** Sales Channel (dropdown), Quote Start Date, Quote Expiration Date, and Primary Contact are all shown.
 
@@ -100,7 +100,7 @@ The user refines quote details, sees quote metadata, and can move forward with q
 - **FR-010**: The Details tab MUST include Primary Contact plus other quote-level metadata fields; the Discounts and Incentives tab may start as a placeholder without discount capture fields.
 - **FR-011**: The app MUST source product information live from Salesforce CPQ product records, not from a local mock catalog.
 - **FR-012**: The app MUST separate Salesforce integration logic from UI components.
-- **FR-013**: The Configure Quote page MUST include a "Total Commitment Period" section with a stepper to set the number of commit periods, and for each period, a Period (months) field and an Amount field, plus an "Add Commit Period" action.
+- **FR-013**: Subscription Setup MUST NOT display commitment-period controls or send commitment-period data when saving a quote.
 - **FR-014**: The Configure Quote page MUST include a read-only summary panel showing Contract Start Date, Term, Payment Account, Billing Account, Billing Account ID, Billing Address, and Billing Currency, sourced from the related Salesforce Account/Opportunity record.
 - **FR-015**: The Configure Quote page MUST include a "Preview Approval" button (top right). For this POC it can show a placeholder/non-functional state on click.
 - **FR-016**: The Details tab MUST include Sales Channel (dropdown), Quote Start Date, and Quote Expiration Date as individual fields, alongside Primary Contact.
@@ -118,8 +118,8 @@ The user refines quote details, sees quote metadata, and can move forward with q
 ### Measurable Outcomes
 - **SC-001**: Authenticated users can reach the Opportunities landing page in one click after server-side Salesforce authentication completes.
 - **SC-002**: The Opportunities page loads live Salesforce Opportunity data in under 5 seconds for a demo org.
-- **SC-003**: Users can select at least one product and successfully navigate to Configure Quote from the Select Products page.
-- **SC-004**: The Configure Quote page displays quote metadata and a working Salesforce deep link for the selected opportunity/quote.
+- **SC-003**: Users can select at least one product and successfully navigate to Subscription Setup from the Select Products page.
+- **SC-004**: Subscription Setup displays quote metadata and a working Salesforce deep link for the selected opportunity/quote without commitment-period inputs.
 - **SC-005**: The app keeps Salesforce credentials out of browser code and uses server-side routes for all Salesforce API requests.
 
 ## Assumptions

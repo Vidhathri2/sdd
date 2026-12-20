@@ -65,9 +65,6 @@
     "salesChannel": "Direct",
     "quoteStartDate": "2026-07-01",
     "quoteExpirationDate": "2026-08-01",
-    "commitmentPeriods": [
-      { "periodMonths": 12, "amount": 15000 }
-    ],
     "selectedProducts": [
       { "productId": "01t...", "quantity": 1, "unitPrice": 1250 }
     ]
@@ -79,7 +76,6 @@
     ```json
     {
       "quoteId": "0Q0...",
-      "quoteNumber": "DSQ-0001",
       "quoteName": "Deal Studio Quote",
       "salesforceUrl": "https://yourinstance.lightning.force.com/lightning/r/Quote/0Q0.../view"
     }

@@ -33,13 +33,11 @@ export type QuoteDraftPayload = {
   salesChannel?: string
   quoteStartDate?: string
   quoteExpirationDate?: string
-  commitmentPeriods?: Array<{ periodMonths: number; amount: number }>
   selectedProducts: Array<{ productId: string; quantity: number; unitPrice: number }>
 }
 
 export type SalesforceQuoteResult = {
   quoteId: string
-  quoteNumber: string
   quoteName: string
   salesforceUrl: string
 }
