@@ -7,36 +7,13 @@ import { ProductDto, SalesforceQuoteResult } from '../../lib/types'
 type Tab = 'details' | 'plans'
 type Frequency = 'Yearly' | 'Quarterly' | 'Monthly' | 'Custom period'
 
-type SubscriptionLine = {
-  id: string
-  name: string
-  quantity: string
-  region: string
-  projectId: string
-  instanceId: string
-  discount: string
-}
-
 type SubscriptionPeriod = {
   id: string
   startDate: string
   endDate: string
   expanded: boolean
-  platform: string
   discount: string
-  lines: SubscriptionLine[]
 }
-
-const createSubscriptionLines = (productName: string, isLookerProduct: boolean): SubscriptionLine[] =>
-  (isLookerProduct ? ['Standard User', 'Developer User', 'Viewer User', 'Non-prod'] : [productName]).map((name) => ({
-    id: name,
-    name,
-    quantity: '0',
-    region: '',
-    projectId: '',
-    instanceId: '',
-    discount: '0'
-  }))
 
 const toUtcDate = (value: string) => new Date(`${value}T00:00:00.000Z`)
 
@@ -173,10 +150,6 @@ function SubscriptionPageContent() {
   }, [])
 
   const productName = selectedProducts[0]?.name || searchParams.get('productName') || 'Looker Core'
-  const isLookerProduct = /looker/i.test(productName)
-  const platformOptions = selectedProducts[0]?.family
-    ? [selectedProducts[0].family]
-    : isLookerProduct ? ['Looker'] : ['Other']
   const quoteName = productName
   const canSubmit = periods.length > 0 && selectedProducts.length > 0 && !saving
 
@@ -185,9 +158,7 @@ function SubscriptionPageContent() {
     startDate,
     endDate,
     expanded,
-    platform: '',
-    discount: '0',
-    lines: createSubscriptionLines(productName, isLookerProduct)
+    discount: '0'
   })
 
   const handleCreatePeriods = () => {
@@ -221,17 +192,8 @@ function SubscriptionPageContent() {
     setErrorMessage('')
   }
 
-  const updatePeriod = (id: string, field: 'platform' | 'discount' | 'startDate' | 'endDate', value: string) => {
+  const updatePeriod = (id: string, field: 'discount' | 'startDate' | 'endDate', value: string) => {
     setPeriods((current) => current.map((period) => period.id === id ? { ...period, [field]: value } : period))
-  }
-
-  const updateLine = (periodId: string, lineId: string, field: keyof Omit<SubscriptionLine, 'id' | 'name'>, value: string) => {
-    setPeriods((current) => current.map((period) => period.id === periodId
-      ? {
-          ...period,
-          lines: period.lines.map((line) => line.id === lineId ? { ...line, [field]: value } : line)
-        }
-      : period))
   }
 
   const addPeriod = () => {
@@ -285,6 +247,11 @@ function SubscriptionPageContent() {
             productId: product.id,
             quantity: 1,
             unitPrice: product.unitPrice
+          })),
+          periods: periods.map((period) => ({
+            startDate: period.startDate,
+            endDate: period.endDate,
+            discount: Number(period.discount)
           }))
         })
       })
@@ -499,9 +466,11 @@ function SubscriptionPageContent() {
 
                       {period.expanded ? (
                         <div className="border-t border-slate-100 p-2">
-                          <div className="grid gap-2 border-b border-slate-100 pb-2 md:grid-cols-4">
-                            <Field label="Platform">
-                              <SelectBox value={period.platform} onChange={(value) => updatePeriod(period.id, 'platform', value)} placeholder="Select Platform" options={platformOptions} />
+                          <div className="grid gap-2 md:grid-cols-4">
+                            <Field label="Product Name">
+                              <div className="flex h-[31px] items-center rounded-md border border-slate-200 bg-white px-2 text-[10px] font-medium text-slate-700">
+                                {productName}
+                              </div>
                             </Field>
                             <Field label={`Period ${index + 1} Start Date`}>
                               <InputBox type="date" value={period.startDate} onChange={(value) => updatePeriod(period.id, 'startDate', value)} />
@@ -512,29 +481,6 @@ function SubscriptionPageContent() {
                             <Field label="Discount">
                               <InputBox value={period.discount} onChange={(value) => updatePeriod(period.id, 'discount', value)} trailing={<span className="text-[9px] text-slate-400">%</span>} />
                             </Field>
-                          </div>
-
-                          <div className="mt-2 overflow-x-auto rounded-lg border border-slate-100">
-                            {period.lines.map((line) => (
-                              <div key={line.id} className="grid min-w-[850px] grid-cols-[minmax(120px,1.05fr)_minmax(90px,0.7fr)_minmax(100px,0.8fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(85px,0.7fr)] items-center gap-1.5 border-b border-slate-100 px-2 py-1 last:border-b-0">
-                                <span className="pl-1 text-[9px] font-semibold text-slate-600">{line.name}</span>
-                                <Field label="Quantity">
-                                  <InputBox value={line.quantity} onChange={(value) => updateLine(period.id, line.id, 'quantity', value)} />
-                                </Field>
-                                <Field label="Region">
-                                  <SelectBox value={line.region} onChange={(value) => updateLine(period.id, line.id, 'region', value)} placeholder="Select" options={['us-central1', 'us-east1', 'europe-west1', 'asia-southeast1']} />
-                                </Field>
-                                <Field label={isLookerProduct ? 'GCP Project ID' : 'Project ID'}>
-                                  <InputBox value={line.projectId} onChange={(value) => updateLine(period.id, line.id, 'projectId', value)} placeholder="Enter" />
-                                </Field>
-                                <Field label={isLookerProduct ? 'Looker Instance ID' : 'Product Instance ID'}>
-                                  <InputBox value={line.instanceId} onChange={(value) => updateLine(period.id, line.id, 'instanceId', value)} placeholder="Enter" />
-                                </Field>
-                                <Field label="Discount">
-                                  <InputBox value={line.discount} onChange={(value) => updateLine(period.id, line.id, 'discount', value)} trailing={<span className="text-[9px] text-slate-400">%</span>} />
-                                </Field>
-                              </div>
-                            ))}
                           </div>
                         </div>
                       ) : null}
@@ -554,6 +500,7 @@ function SubscriptionPageContent() {
             <div role="status" className="mt-3 text-[10px] text-emerald-700">
               <p className="font-semibold">Quote created in Salesforce.</p>
               <p>Salesforce Quote ID: <code className="select-all">{successResult.quoteId}</code></p>
+              <p>{successResult.lineItemCount} quote line{successResult.lineItemCount === 1 ? '' : 's'} created.</p>
               <a href={successResult.salesforceUrl} target="_blank" rel="noopener noreferrer" className="underline">
                 Open quote in Salesforce
               </a>

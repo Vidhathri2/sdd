@@ -34,10 +34,12 @@ export type QuoteDraftPayload = {
   quoteStartDate?: string
   quoteExpirationDate?: string
   selectedProducts: Array<{ productId: string; quantity: number; unitPrice: number }>
+  periods: Array<{ startDate: string; endDate: string; discount: number }>
 }
 
 export type SalesforceQuoteResult = {
   quoteId: string
   quoteName: string
   salesforceUrl: string
+  lineItemCount: number
 }

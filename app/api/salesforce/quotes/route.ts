@@ -20,7 +20,9 @@ export async function POST(request: Request) {
       headers: { 'Content-Type': 'application/json' }
     })
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    const message = (error as Error).message || 'Salesforce quote creation failed.'
+    console.error('Salesforce quote creation failed:', message)
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     })
