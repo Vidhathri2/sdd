@@ -75,7 +75,7 @@ export default function LoginPage() {
 
         {/* Text Headers */}
         <h1 className="text-3xl font-extrabold text-slate-900 text-center tracking-tight">
-          Deal Studio
+          1P Quoting Experience
         </h1>
         <p className="mt-3 text-slate-500 text-sm text-center leading-relaxed max-w-xs mx-auto">
           Access live Salesforce opportunities and configure quoting workflows.

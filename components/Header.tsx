@@ -44,7 +44,7 @@ export default function Header({ hideSearch = false }: { hideSearch?: boolean })
           className="text-lg font-semibold text-slate-900 tracking-tight cursor-pointer"
           onClick={() => router.push('/opportunities')}
         >
-          Deal Studio
+          1P Quoting Experience
         </span>
 
         {/* Dynamic Connection Status Badge */}

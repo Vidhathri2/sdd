@@ -82,7 +82,7 @@ function ProductsPageContent() {
         </div>
 
         {/* 3-Column Layout */}
-        <div className="grid gap-6 xl:grid-cols-[240px_1fr]">
+        <div className="grid gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
           
           {/* Left Column: Product Family Sidebar */}
           <aside className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 h-fit">
